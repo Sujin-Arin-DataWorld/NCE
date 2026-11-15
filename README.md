@@ -36,6 +36,7 @@ npm run check
 - NSE STUDIO branding with the Nature + Science + Everyday positioning and a three-part essentials lineup.
 - Quick Order with style selection, required size selection, quantity and live price.
 - Product details, size and care guides, collection filters, search and wishlist.
+- The Minimal Icon gallery goes from the whole sock to the rib knit and embroidered logo. It supports on-image controls, keyboard navigation and touch swipes.
 - Shopping bag with quantity updates, removal, shipping calculation and order review.
 - Browser-local persistence for the bag and wishlist.
 - Responsive desktop/mobile layouts, keyboard-operable dialogs and reduced-motion support.

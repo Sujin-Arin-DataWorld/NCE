@@ -19,10 +19,58 @@ function openDialog(id){const d=$('#'+id);if(!d.open)d.showModal();}
 function updateHeader(){const count=cart.reduce((n,x)=>n+x.qty,0);$('.cart-count').textContent=count;$('.bag-trigger').setAttribute('aria-label',`Shopping bag, ${count} items`);$('.wishlist-dot').hidden=favorites.size===0;$('#drawer-count').textContent=count;}
 function renderProducts(){const shown=currentFilter==='all'?products.filter(p=>p.category!=='gift'):currentFilter==='wishlist'?products.filter(p=>favorites.has(p.id)):products.filter(p=>p.category===currentFilter);$('#product-grid').innerHTML=shown.map(p=>`<article class="product-card"><div class="product-image-wrap"><button class="product-open" data-product="${p.id}" aria-label="View ${p.name}">${productImage(p)}</button><span class="product-tag">${p.tag}</span><button class="favorite-button" data-favorite="${p.id}" aria-label="Save ${p.name} to wishlist" aria-pressed="${favorites.has(p.id)}">${icon('heart')}</button><button class="quick-add" data-product="${p.id}" aria-label="Choose a size for ${p.name}">${icon('plus')}</button></div><p class="product-category">${p.en}</p><div class="product-title-row"><button class="product-name" data-product="${p.id}">${p.name}</button><p class="product-price">${money(p.price)}</p></div><div class="product-color">${p.dots.map(color=>`<span class="color-dot" style="--dot:${color}" aria-hidden="true"></span>`).join('')}<span>${p.color}</span></div></article>`).join('');$('#result-count').textContent=`${shown.length} STYLES`;$('#catalog-empty').hidden=shown.length>0;$$('[data-filter]').forEach(b=>{const active=b.dataset.filter===currentFilter;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);});$('.wishlist-filter').hidden=currentFilter!=='wishlist';}
 function setFilter(filter){currentFilter=filter;renderProducts();}
-function openProduct(id){const p=findProduct(id);if(!p)return;selectedProduct=p;selectedSize='';selectedQty=1;$('#product-detail').innerHTML=`<div class="detail-layout"><div class="detail-photo">${productImage(p)}</div><div class="detail-copy"><p class="eyebrow">${p.en}</p><h2 id="product-dialog-title">${p.name}</h2><p class="detail-price">${money(p.price)}</p><p class="detail-description">${p.description}</p><p class="detail-meta"><span>COLOR</span>${p.color}</p><div class="size-heading"><span>SIZE</span><button data-action="size-guide">Size guide ↗</button></div><div class="size-options" role="group" aria-label="Choose a size" aria-describedby="size-error">${sizes.map(size=>`<button class="size-option" data-size="${size}" aria-pressed="false">${size}</button>`).join('')}</div><p class="size-error" id="size-error" role="alert"></p><div class="detail-bottom"><div class="quantity-control" aria-label="Quantity"><button data-detail-qty="-1" aria-label="Decrease quantity" disabled>${icon('minus')}</button><output id="detail-qty" aria-live="polite">1</output><button data-detail-qty="1" aria-label="Increase quantity">${icon('plus')}</button></div><button class="button button-burgundy" data-action="add-to-cart">ADD TO BAG ${icon('bag')}</button></div><p class="detail-care">Complimentary shipping on $50+ · Otherwise $5<br>Concept product. No actual payment or order.</p></div></div>`;openDialog('product-dialog');}
+const sockViews = [
+  { id: 'full', label: 'Full view', title: 'Minimal Icon', caption: 'Ivory rib knit with an olive heel and toe.', x: 0, y: 0, scale: 1 },
+  { id: 'knit', label: 'Rib knit', title: 'The rib knit', caption: 'A closer look at the vertical ribs and the way they follow the ankle.', x: -23, y: 5, scale: 4.1 },
+  { id: 'mark', label: 'Embroidered logo', title: 'The molecular sunrise', caption: 'Dark olive embroidery brings together a molecule, a ridge line and a rising sun.', x: -9, y: 87, scale: 4 }
+];
+
+function sockGallery() {
+  const [first, ...details] = sockViews;
+  return `<section class="sock-gallery" aria-label="Minimal Icon sock detail gallery">
+    <div class="sock-window" data-sock-window>
+      <div class="sock-optics">
+        <div class="sock-camera">
+          <img src="assets/nse-minimal-detail.webp" width="1122" height="1402" loading="lazy" alt="Ivory Minimal Icon crew sock with fine olive embroidery, olive heel and olive toe">
+        </div>
+      </div>
+      ${details.map(view => `<button class="sock-pin" type="button" data-sock-pin="${view.id}" aria-label="Zoom in on the ${view.label.toLowerCase()}"></button>`).join('')}
+    </div>
+    <div class="sock-views" role="group" aria-label="Choose a detail">
+      ${sockViews.map(view => `<button type="button" data-sock-view="${view.id}" aria-pressed="${view === first}">${view.label}</button>`).join('')}
+    </div>
+    <div class="sock-caption" aria-live="polite" aria-atomic="true">
+      <strong>${first.title}</strong><span>${first.caption}</span>
+    </div>
+  </section>`;
+}
+
+function setSockView(gallery, view, focusControl = false) {
+  const camera = $('.sock-camera', gallery);
+  camera.style.setProperty('--sock-x', view.x + '%');
+  camera.style.setProperty('--sock-y', view.y + '%');
+  camera.style.setProperty('--sock-scale', view.scale);
+  const control = $('[data-sock-view="' + view.id + '"]', gallery);
+  $$('[data-sock-view]', gallery).forEach(button => button.setAttribute('aria-pressed', button === control));
+  $$('[data-sock-pin]', gallery).forEach(button => { button.hidden = view.id !== 'full'; });
+  $('.sock-caption strong', gallery).textContent = view.title;
+  $('.sock-caption span', gallery).textContent = view.caption;
+  if (focusControl) control.focus({ preventScroll: true });
+}
+
+function openProduct(id){const p=findProduct(id);if(!p)return;selectedProduct=p;selectedSize='';selectedQty=1;$('#product-detail').innerHTML=`<div class="detail-layout"><div class="detail-photo${p.id==='signature'?' with-sock-gallery':''}">${p.id==='signature'?sockGallery():productImage(p)}</div><div class="detail-copy"><p class="eyebrow">${p.en}</p><h2 id="product-dialog-title">${p.name}</h2><p class="detail-price">${money(p.price)}</p><p class="detail-description">${p.description}</p><p class="detail-meta"><span>COLOR</span>${p.color}</p><div class="size-heading"><span>SIZE</span><button data-action="size-guide">Size guide ↗</button></div><div class="size-options" role="group" aria-label="Choose a size" aria-describedby="size-error">${sizes.map(size=>`<button class="size-option" data-size="${size}" aria-pressed="false">${size}</button>`).join('')}</div><p class="size-error" id="size-error" role="alert"></p><div class="detail-bottom"><div class="quantity-control" aria-label="Quantity"><button data-detail-qty="-1" aria-label="Decrease quantity" disabled>${icon('minus')}</button><output id="detail-qty" aria-live="polite">1</output><button data-detail-qty="1" aria-label="Increase quantity">${icon('plus')}</button></div><button class="button button-burgundy" data-action="add-to-cart">ADD TO BAG ${icon('bag')}</button></div><p class="detail-care">Complimentary shipping on $50+ · Otherwise $5<br>Concept product. No actual payment or order.</p></div></div>`;openDialog('product-dialog');}
 function addItem(p,size,qty,errorNode){if(!size){errorNode.textContent='Please select a size.';return false;}const found=cart.find(x=>x.id===p.id&&x.size===size);if(found&&found.qty+qty>20){errorNode.textContent='You can add up to 20 of each size.';return false;}if(found)found.qty+=qty;else cart.push({id:p.id,size,qty});persist();updateHeader();errorNode.textContent='';return true;}
 function addToCart(){if(!selectedProduct)return;if(addItem(selectedProduct,selectedSize,selectedQty,$('#size-error'))){$('#product-dialog').close();renderCart();openDialog('cart-dialog');}else if(!selectedSize)$('.size-option').focus();}
-function updateQuick(){const p=quickProduct;$('#quick-product-name').textContent=p.name;$('#quick-color-name').textContent=p.color.toUpperCase();$('.quick-intro').textContent='Inspired by nature. Made for every day.';$('#quick-price').textContent=money(p.price*quickQty);$('#stage-category').textContent=p.name.toUpperCase();$('#stage-price').textContent=money(p.price);$('#stage-image').innerHTML=productImage(p);$('#stage-details').dataset.product=p.id;$$('[data-quick-product]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.quickProduct===p.id));$('#quick-qty').textContent=quickQty;$('[data-quick-qty="-1"]').disabled=quickQty===1;$('[data-quick-qty="1"]').disabled=quickQty===20;}
+function updateQuick(){const p=quickProduct;$('#quick-product-name').textContent=p.name;$('#quick-color-name').textContent=p.color.toUpperCase();$('.quick-intro').textContent='Inspired by nature. Made for every day.';$('#quick-price').textContent=money(p.price*quickQty);$('#stage-category').textContent=p.name.toUpperCase();$('#stage-price').textContent=money(p.price);updateQuickImage(p);$('#stage-details').dataset.product=p.id;$$('[data-quick-product]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.quickProduct===p.id));$('#quick-qty').textContent=quickQty;$('[data-quick-qty="-1"]').disabled=quickQty===1;$('[data-quick-qty="1"]').disabled=quickQty===20;}
+function updateQuickImage(product) {
+  const slot = $('#stage-image');
+  if (slot.dataset.productImage === product.id) return;
+  const isSignature = product.id === 'signature';
+  slot.dataset.productImage = product.id;
+  slot.closest('.signature-stage').classList.toggle('has-sock-gallery', isSignature);
+  slot.innerHTML = isSignature ? sockGallery() : productImage(product);
+}
+
 function cartTotals(){const subtotal=cart.reduce((sum,x)=>sum+findProduct(x.id).price*x.qty,0);const shipping=subtotal===0||subtotal>=50?0:5;return{subtotal,shipping,total:subtotal+shipping};}
 function renderCart(){updateHeader();if(!cart.length){$('#cart-content').innerHTML=`<div class="empty-state cart-empty">${icon('bag')}<h3>A little room for something good.</h3><p>Your bag is empty.<br>Find a pair that feels like you.</p><button class="button button-dark" data-action="continue-shopping">EXPLORE THE COLLECTION ${icon('arrow')}</button></div>`;return;}const{subtotal,shipping,total}=cartTotals();$('#cart-content').innerHTML=`<div class="cart-items">${cart.map((x,i)=>{const p=findProduct(x.id);return `<article class="cart-item">${productImage(p,'cart-thumb')}<div class="cart-item-info"><h3>${p.name}</h3><button class="cart-remove" data-cart-remove="${i}" aria-label="Remove ${p.name}">${icon('close')}</button><p class="cart-item-description">${p.color} · ${x.size}</p><p class="cart-item-price">${money(p.price*x.qty)}</p><div class="quantity-control"><button data-cart-qty="${i}" data-delta="-1" aria-label="Decrease ${p.name} quantity" ${x.qty===1?'disabled':''}>${icon('minus')}</button><output aria-label="Quantity">${x.qty}</output><button data-cart-qty="${i}" data-delta="1" aria-label="Increase ${p.name} quantity" ${x.qty===20?'disabled':''}>${icon('plus')}</button></div></div></article>`;}).join('')}</div><div class="cart-summary"><p class="shipping-hint">${subtotal>=50?'Your order qualifies for complimentary shipping.':`You’re ${money(50-subtotal)} away from complimentary shipping.`}</p><div class="shipping-progress" aria-hidden="true"><span style="width:${Math.min(100,subtotal/50*100)}%"></span></div><div class="summary-line"><span>Subtotal</span><span>${money(subtotal)}</span></div><div class="summary-line"><span>Shipping</span><span>${shipping===0?'Complimentary':money(shipping)}</span></div><div class="summary-line total"><span>Total</span><span>${money(total)}</span></div><button class="button button-burgundy" data-action="review-order">REVIEW YOUR ORDER ${icon('arrow')}</button><p class="demo-note">Concept store. No payment will be taken.</p></div>`;}
 function renderSearch(){const q=$('#search-input').value.trim().toLowerCase(),matched=products.filter(p=>`${p.name} ${p.en} ${p.keywords}`.toLowerCase().includes(q));$('#search-status').textContent=q?`${matched.length} ${matched.length===1?'piece':'pieces'} found`:'Explore the complete collection.';$('#search-results').innerHTML=matched.length?matched.map(p=>`<button class="search-result" data-search-product="${p.id}">${productImage(p)}<span><span class="search-result-title">${p.name}</span><span class="search-result-meta">${money(p.price)} · ${p.color}</span></span>${icon('arrow')}</button>`).join(''):`<div class="empty-state"><h3>No pieces found.</h3><p>Try a color, a style or a shorter search.</p><button class="text-link" data-action="reset-search">VIEW ALL PIECES ↗</button></div>`;}
@@ -37,6 +85,12 @@ function reviewOrder(){const{subtotal,shipping,total}=cartTotals();$('#info-cont
 function closeMobileMenu(){$('.mobile-nav').hidden=true;$('.mobile-menu').setAttribute('aria-expanded','false');}
 document.addEventListener('click',event=>{const b=event.target.closest('button,a');if(!b)return;
 if(b.hasAttribute('data-close')){b.closest('dialog').close();return;}
+if(b.dataset.sockView||b.dataset.sockPin){
+  const gallery=b.closest('.sock-gallery');
+  const view=sockViews.find(item=>item.id===(b.dataset.sockView||b.dataset.sockPin));
+  setSockView(gallery,view,Boolean(b.dataset.sockPin));
+  return;
+}
 if(b.dataset.product){openProduct(b.dataset.product);return;}
 if(b.dataset.searchProduct){$('#search-dialog').close();openProduct(b.dataset.searchProduct);return;}
 if(b.dataset.favorite){const id=b.dataset.favorite;favorites.has(id)?favorites.delete(id):favorites.add(id);persist();updateHeader();if(currentFilter==='wishlist')renderProducts();else b.setAttribute('aria-pressed',favorites.has(id));toast(favorites.has(id)?'Saved to your wishlist.':'Removed from your wishlist.');return;}
@@ -52,6 +106,27 @@ if(b.dataset.cartQty!==undefined){const i=Number(b.dataset.cartQty);cart[i].qty=
 if(b.dataset.info){showInfo(b.dataset.info);return;}
 switch(b.dataset.action){case'cart':renderCart();openDialog('cart-dialog');break;case'search':$('#search-input').value='';renderSearch();openDialog('search-dialog');$('#search-input').focus();break;case'reset-search':$('#search-input').value='';renderSearch();$('#search-input').focus();break;case'wishlist':setFilter('wishlist');closeMobileMenu();$('#collection').scrollIntoView();break;case'size-guide':showInfo('size-guide');break;case'add-to-cart':addToCart();break;case'quick-add':if(addItem(quickProduct,quickSize,quickQty,$('#quick-error'))){renderCart();openDialog('cart-dialog');}else if(!quickSize)$('[data-quick-size]').focus();break;case'continue-shopping':$('#cart-dialog').close();setFilter('all');$('#collection').scrollIntoView();break;case'review-order':reviewOrder();break;case'menu':{const nav=$('.mobile-nav');nav.hidden=!nav.hidden;b.setAttribute('aria-expanded',!nav.hidden);break;}case'clear-local':cart=[];favorites.clear();persist();updateHeader();renderProducts();if($('#cart-dialog').open)renderCart();$('#info-dialog').close();toast('Your bag and wishlist have been reset.');break;}
 if(b.closest('.mobile-nav'))closeMobileMenu();});
+let sockGesture;
+document.addEventListener('pointerdown', event => {
+  const surface = event.target.closest('[data-sock-window]');
+  if (!surface || event.target.closest('button') || event.pointerType !== 'touch' || !event.isPrimary) return;
+  sockGesture = { id: event.pointerId, x: event.clientX, y: event.clientY, gallery: surface.closest('.sock-gallery') };
+  surface.setPointerCapture(event.pointerId);
+});
+document.addEventListener('pointerup', event => {
+  if (sockGesture?.id !== event.pointerId) return;
+  const { x, y, gallery } = sockGesture;
+  sockGesture = undefined;
+  const distance = event.clientX - x;
+  if (!gallery.isConnected || Math.abs(distance) < 40 || Math.abs(distance) <= Math.abs(event.clientY - y)) return;
+  const current = sockViews.findIndex(view => view.id === $('[data-sock-view][aria-pressed="true"]', gallery).dataset.sockView);
+  const next = current + (distance < 0 ? 1 : -1);
+  if (sockViews[next]) setSockView(gallery, sockViews[next]);
+});
+document.addEventListener('pointercancel', event => {
+  if (sockGesture?.id === event.pointerId) sockGesture = undefined;
+});
+
 $('#search-input').addEventListener('input',renderSearch);
 $$('dialog').forEach(d=>d.addEventListener('click',event=>{if(event.target===d){const r=d.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)d.close();}}));
 renderProducts();updateHeader();updateQuick();
