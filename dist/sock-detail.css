@@ -1,4 +1,82 @@
 /* The Signature product gallery */
+.site-header .studio-identity {
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  gap: 11px;
+  text-align: left;
+}
+
+.studio-identity > img {
+  display: block;
+  width: 38px;
+  height: 54px;
+  flex: none;
+}
+
+.studio-identity > img,
+.berg-artwork img {
+  mix-blend-mode: multiply;
+  filter: brightness(1.1) contrast(1.18);
+}
+
+.studio-identity-text {
+  font-size: 15px;
+  letter-spacing: .24em;
+}
+
+.studio-identity-text small {
+  display: block;
+  margin-top: 6px;
+  font-size: 6px;
+  letter-spacing: .18em;
+}
+
+.berg-artwork {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1.68;
+  width: min(100%, 225px);
+}
+
+.berg-artwork img,
+.brand-mark-strip .berg-artwork img {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: -17.5%;
+  width: 135%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 44%;
+}
+
+.sock-artwork {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 3px 8px;
+  color: #54594b;
+  font-size: 9px;
+  letter-spacing: .06em;
+}
+
+.sock-artwork .berg-artwork {
+  width: 86px;
+  flex: none;
+}
+
+.sock-artwork a {
+  display: inline-grid;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .signature-stage {
   border-radius: 7px clamp(48px, 7vw, 112px) 7px clamp(35px, 5vw, 80px);
 }
@@ -50,6 +128,7 @@
 }
 
 .sock-window {
+  --lens-size: clamp(58px, 15vw, 120px);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -60,10 +139,47 @@
   touch-action: pan-y pinch-zoom;
 }
 
-.sock-optics {
+.sock-optics,
+.sock-lens,
+.sock-lens-view {
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+.sock-lens {
+  opacity: 0;
+  mask-image: radial-gradient(circle at var(--lens-x, 50%) var(--lens-y, 50%), #000 calc(var(--lens-size) - 20px), transparent var(--lens-size));
+  transition: opacity .22s var(--sock-ease);
+}
+
+.sock-window-magnifying:not(.sock-window-detail) .sock-lens,
+.sock-window-magnifying:not(.sock-window-detail)::after {
+  opacity: 1;
+}
+
+.sock-window::after {
+  content: '';
+  position: absolute;
+  left: var(--lens-x, 50%);
+  top: var(--lens-y, 50%);
+  width: calc(2 * var(--lens-size));
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 1px solid #736f5b55;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .22s var(--sock-ease);
+}
+
+.sock-lens-view {
+  transform: scale(2.45);
+  transform-origin: var(--lens-x, 50%) var(--lens-y, 50%);
+}
+
+.sock-window:not(.sock-window-detail) {
+  cursor: zoom-in;
 }
 
 .sock-camera {
@@ -171,6 +287,22 @@
   color: #33382c;
 }
 
+.sock-hint {
+  margin: 0;
+  text-align: center;
+  color: #54594b;
+  font-size: 10px;
+}
+
+.sock-touch-hint {
+  display: none;
+}
+
+@media (hover: none) {
+  .sock-mouse-hint { display: none; }
+  .sock-touch-hint { display: inline; }
+}
+
 .detail-photo.with-sock-gallery {
   height: auto;
   padding: clamp(12px, 2.4vw, 28px);
@@ -194,19 +326,38 @@
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .has-sock-gallery .sock-optics {
+    .has-sock-gallery .sock-window {
       animation: sock-arrival linear both;
       animation-timeline: view();
-      animation-range: entry 10% cover 38%;
+      animation-range: entry 2% cover 31%;
     }
     @keyframes sock-arrival {
-      from { opacity: .76; translate: 0 3%; scale: .98; }
-      to { opacity: 1; translate: 0; scale: 1; }
+      from { clip-path: circle(31% at 79% 49%); opacity: .8; }
+      to { clip-path: circle(115% at 55% 48%); opacity: 1; }
     }
   }
 }
 
 @media (max-width: 760px) {
+  .site-header .studio-identity {
+    gap: 7px;
+  }
+
+  .studio-identity > img {
+    width: 28px;
+    height: 40px;
+  }
+
+  .studio-identity-text {
+    font-size: 11px;
+    letter-spacing: .16em;
+  }
+
+  .studio-identity-text small {
+    font-size: 5px;
+    letter-spacing: .02em;
+  }
+
   .signature-stage.has-sock-gallery {
     gap: 11px;
   }
@@ -231,6 +382,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sock-camera,
+  .sock-lens,
+  .sock-window::after,
   .sock-pin::before,
   .sock-views button {
     transition: none;

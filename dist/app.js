@@ -22,16 +22,22 @@ function setFilter(filter){currentFilter=filter;renderProducts();}
 const sockViews = [
   { id: 'full', label: 'Full view', title: 'Minimal Icon', caption: 'Ivory rib knit with an olive heel and toe.', x: 0, y: 0, scale: 1 },
   { id: 'knit', label: 'Rib knit', title: 'The rib knit', caption: 'A closer look at the vertical ribs and the way they follow the ankle.', x: -23, y: 5, scale: 4.1 },
-  { id: 'mark', label: 'Embroidered logo', title: 'The molecular sunrise', caption: 'Dark olive embroidery brings together a molecule, a ridge line and a rising sun.', x: -9, y: 87, scale: 4 }
+  { id: 'mark', label: 'Embroidered logo', title: 'The molecular sunrise', caption: 'BERG, from the original hand-drawn mark to dark olive embroidery.', x: -9, y: 87, scale: 4 }
 ];
 
 function sockGallery() {
   const [first, ...details] = sockViews;
+  const photo = 'assets/nse-minimal-detail.webp';
   return `<section class="sock-gallery" aria-label="Minimal Icon sock detail gallery">
     <div class="sock-window" data-sock-window>
       <div class="sock-optics">
         <div class="sock-camera">
-          <img src="assets/nse-minimal-detail.webp" width="1122" height="1402" loading="lazy" alt="Ivory Minimal Icon crew sock with fine olive embroidery, olive heel and olive toe">
+          <img src="${photo}" width="1122" height="1402" loading="lazy" alt="Ivory Minimal Icon crew sock with fine olive embroidery, olive heel and olive toe">
+        </div>
+      </div>
+      <div class="sock-lens" aria-hidden="true">
+        <div class="sock-lens-view">
+          <div class="sock-camera"><img src="${photo}" width="1122" height="1402" loading="lazy" alt=""></div>
         </div>
       </div>
       ${details.map(view => `<button class="sock-pin" type="button" data-sock-pin="${view.id}" aria-label="Zoom in on the ${view.label.toLowerCase()}"></button>`).join('')}
@@ -42,6 +48,11 @@ function sockGallery() {
     <div class="sock-caption" aria-live="polite" aria-atomic="true">
       <strong>${first.title}</strong><span>${first.caption}</span>
     </div>
+    <p class="sock-hint"><span class="sock-mouse-hint">Move over the sock to magnify.</span><span class="sock-touch-hint">Tap the sock to magnify. Swipe to change views.</span></p>
+    <figure class="sock-artwork" hidden>
+      <div class="berg-artwork"><img src="assets/berg-artwork.webp" width="884" height="1250" alt="Hand-drawn BERG mark with molecular shapes, mountains and a rising sun" loading="lazy"></div>
+      <figcaption><a href="assets/berg-artwork.webp" target="_blank" rel="noopener">View original BERG artwork ↗</a></figcaption>
+    </figure>
   </section>`;
 }
 
@@ -55,6 +66,11 @@ function setSockView(gallery, view, focusControl = false) {
   $$('[data-sock-pin]', gallery).forEach(button => { button.hidden = view.id !== 'full'; });
   $('.sock-caption strong', gallery).textContent = view.title;
   $('.sock-caption span', gallery).textContent = view.caption;
+  $('.sock-artwork', gallery).hidden = view.id !== 'mark';
+  $('.sock-hint', gallery).hidden = view.id !== 'full';
+  const surface = $('.sock-window', gallery);
+  surface.classList.toggle('sock-window-detail', view.id !== 'full');
+  closeSockLens(surface);
   if (focusControl) control.focus({ preventScroll: true });
 }
 
@@ -107,24 +123,69 @@ if(b.dataset.info){showInfo(b.dataset.info);return;}
 switch(b.dataset.action){case'cart':renderCart();openDialog('cart-dialog');break;case'search':$('#search-input').value='';renderSearch();openDialog('search-dialog');$('#search-input').focus();break;case'reset-search':$('#search-input').value='';renderSearch();$('#search-input').focus();break;case'wishlist':setFilter('wishlist');closeMobileMenu();$('#collection').scrollIntoView();break;case'size-guide':showInfo('size-guide');break;case'add-to-cart':addToCart();break;case'quick-add':if(addItem(quickProduct,quickSize,quickQty,$('#quick-error'))){renderCart();openDialog('cart-dialog');}else if(!quickSize)$('[data-quick-size]').focus();break;case'continue-shopping':$('#cart-dialog').close();setFilter('all');$('#collection').scrollIntoView();break;case'review-order':reviewOrder();break;case'menu':{const nav=$('.mobile-nav');nav.hidden=!nav.hidden;b.setAttribute('aria-expanded',!nav.hidden);break;}case'clear-local':cart=[];favorites.clear();persist();updateHeader();renderProducts();if($('#cart-dialog').open)renderCart();$('#info-dialog').close();toast('Your bag and wishlist have been reset.');break;}
 if(b.closest('.mobile-nav'))closeMobileMenu();});
 let sockGesture;
+let lensFrame;
+let lensTarget;
+
+function paintSockLens() {
+  lensFrame = undefined;
+  if (!lensTarget) return;
+  const {surface, x, y} = lensTarget;
+  surface.style.setProperty('--lens-x', x + 'px');
+  surface.style.setProperty('--lens-y', y + 'px');
+  surface.classList.add('sock-window-magnifying');
+  lensTarget = undefined;
+}
+
+function moveSockLens(surface, event) {
+  const rect = surface.getBoundingClientRect();
+  lensTarget = { surface, x: event.clientX - rect.left, y: event.clientY - rect.top };
+  if (!lensFrame) lensFrame = requestAnimationFrame(paintSockLens);
+}
+
+function closeSockLens(surface) {
+  if (lensTarget?.surface === surface) lensTarget = undefined;
+  surface.classList.remove('sock-window-magnifying');
+}
+
+document.addEventListener('pointermove', event => {
+  if (event.pointerType !== 'mouse') return;
+  const surface = event.target.closest('[data-sock-window]');
+  if (!surface || surface.classList.contains('sock-window-detail')) return;
+  if (event.target.closest('button')) closeSockLens(surface);
+  else moveSockLens(surface, event);
+}, { passive: true });
+document.addEventListener('pointerout', event => {
+  if (event.pointerType !== 'mouse') return;
+  const surface = event.target.closest('[data-sock-window]');
+  if (surface && !surface.contains(event.relatedTarget)) closeSockLens(surface);
+});
 document.addEventListener('pointerdown', event => {
   const surface = event.target.closest('[data-sock-window]');
   if (!surface || event.target.closest('button') || event.pointerType !== 'touch' || !event.isPrimary) return;
-  sockGesture = { id: event.pointerId, x: event.clientX, y: event.clientY, gallery: surface.closest('.sock-gallery') };
+  sockGesture = { id: event.pointerId, x: event.clientX, y: event.clientY, surface, gallery: surface.closest('.sock-gallery') };
   surface.setPointerCapture(event.pointerId);
 });
 document.addEventListener('pointerup', event => {
   if (sockGesture?.id !== event.pointerId) return;
-  const { x, y, gallery } = sockGesture;
+  const { x, y, surface, gallery } = sockGesture;
   sockGesture = undefined;
   const distance = event.clientX - x;
-  if (!gallery.isConnected || Math.abs(distance) < 40 || Math.abs(distance) <= Math.abs(event.clientY - y)) return;
+  const vertical = Math.abs(event.clientY - y);
+  if (!gallery.isConnected) return;
+  if (Math.abs(distance) < 10 && vertical < 10 && !surface.classList.contains('sock-window-detail')) {
+    if (surface.classList.contains('sock-window-magnifying')) closeSockLens(surface);
+    else moveSockLens(surface, event);
+    return;
+  }
+  if (Math.abs(distance) < 40 || Math.abs(distance) <= vertical) return;
   const current = sockViews.findIndex(view => view.id === $('[data-sock-view][aria-pressed="true"]', gallery).dataset.sockView);
   const next = current + (distance < 0 ? 1 : -1);
   if (sockViews[next]) setSockView(gallery, sockViews[next]);
 });
 document.addEventListener('pointercancel', event => {
-  if (sockGesture?.id === event.pointerId) sockGesture = undefined;
+  if (sockGesture?.id !== event.pointerId) return;
+  closeSockLens(sockGesture.surface);
+  sockGesture = undefined;
 });
 
 $('#search-input').addEventListener('input',renderSearch);
